@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>Film Journal - Pink Browser Search</title>
+  <link href="https://fonts.googleapis.com/css2?family=Satisfy&family=Gravitas+One&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/color-thief/2.3.2/color-thief.umd.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard/dist/web/static/pretendard.css" />
+
+  <style>
+    :root { --pink:#ef75c0; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin:0; padding:0; width:100vw; height:100vh;
+      background:#eaf3fb url('film journal-1.jpg') center/cover no-repeat;
+      overflow:hidden; transition:background .4s ease;
+    }
+    .browser-bg { display:none; position:fixed; inset:0; z-index:50; background:rgba(255,255,255,.25); align-items:center; justify-content:center; }
+    .browser-window { width:750px; height:660px; border-radius:26px; background:#fff; border:3.7px solid #fab3e7; box-shadow:0 12px 82px #dfa0ee25,0 0 0 3.5px #fbd3f7; display:flex; flex-direction:column; align-items:center; position:relative; }
+    .browser-bar { width:100%; height:72px; background:#ffd3ec; border-radius:26px 26px 0 0; display:flex; align-items:center; justify-content:center; position:relative; }
+    .bar-title { font-family:'Gravitas One'; font-size:2rem; color:#eb67b6; }
+    .bar-x { position:absolute; right:16px; top:50%; transform:translateY(-50%); background:none; border:none; color:#e27db3; font-size:1.8rem; font-weight:700; cursor:pointer; }
+    .search-wrap { width:84%; margin:52px auto 0; display:flex; flex-direction:column; align-items:center; }
+    .search-form-browser { display:flex; width:100%; align-items:center; background:#ffeef5; border-radius:12px; border:1.2px solid #fbd7e7; padding:9px 10px; box-shadow:0 3px 14px #fab3e73a; }
+    .search-input { border:none; background:#fffafc; font-size:1.32rem; padding:16px 24px; border-radius:9px; outline:none; width:78%; color:#e36ad5; font-family:'Satisfy',cursive; font-weight:600; margin-right:7px; }
+    .search-btn { background:#fa8ecb; color:#fff; border:none; border-radius:9px; padding:0 30px; font-weight:700; height:100%; cursor:pointer; }
+    .center-palette-wrap { position:absolute; left:50%; top:63%; transform:translate(-50%,-50%); display:flex; align-items:center; }
+    .poster-img { width:200px; height:300px; object-fit:cover; border-radius:18px; border:2.2px solid #e5b6e8; box-shadow:0 10px 48px #c9b6fa38; }
+    .palette-vertical { display:flex; flex-direction:column; gap:14px; margin-left:18px; align-items:flex-start; }
+    .color-circle { width:54px; height:54px; border-radius:12px; border:3px solid #ffd3ec; box-shadow:0 3px 17px #bdbdfb14; cursor:pointer; }
+    .browser-footer { width:100%; height:60px; background:#f7f7f7; position:absolute; bottom:0; left:0; border-radius:0 0 26px 26px; display:flex; align-items:center; justify-content:center; }
+    .save-btn { display:none; background:none; border:2px solid #ffb5d9; color:#ff79b3; font-size:1.2rem; font-weight:800; border-radius:50px; padding:10px 42px; cursor:pointer; }
+
+    .go-btn { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); border:2.7px solid #ed97b5; background:#fff; color:#ed97b5; border-radius:50px; font-size:2.1rem; font-family:'Segoe UI'; font-weight:700; padding:18px 75px; letter-spacing:.7px; box-shadow:0 4px 22px #ed97b544; cursor:pointer; outline:none; z-index:2; transition:all .15s ease; }
+    .go-btn:active { background:#ed97b5; color:#fff; box-shadow:0 2px 10px rgba(237,151,181,.6); transform:translateX(-50%) scale(.96); }
+
+    .editor-chrome { display:none; position:fixed; inset:0; z-index:120; background:var(--tint,#ffffff); transition:background .4s ease; }
+    .editor-chrome::after { content:""; position:absolute; inset:0; background-image:radial-gradient(circle at 1px 1px, rgba(0,0,0,.08) 1px, transparent 0); background-size:22px 22px; pointer-events:none; }
+
+    .editor-header { position:absolute; left:28px; top:18px; display:flex; flex-direction:column; gap:12px; z-index:2; }
+    .movie-title { font-weight:900; font-size:44px; color:var(--pink); margin:0; font-family:'Gravitas One', system-ui; }
+    .editor-info { display:flex; align-items:flex-start; gap:16px; }
+    .editor-poster { width:140px; height:200px; border-radius:14px; border:2px solid #ffd1ea; object-fit:cover; }
+    .editor-palette { display:flex; flex-direction:column; gap:12px; }
+    .editor-swatch { width:40px; height:40px; border-radius:10px; border:3px solid #fff; box-shadow:0 6px 18px rgba(239,117,192,.35); cursor:pointer; transition:transform .18s ease; }
+    .editor-swatch:hover { transform:scale(1.08); }
+    .editor-save { position:absolute; right:24px; top:20px; background:#fff; color:var(--pink); border:2px solid var(--pink); border-radius:999px; padding:10px 22px; font-weight:800; cursor:pointer; z-index:1100; }
+
+    #colorGuide { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-family:'Pretendard',system-ui; font-size:28px; font-weight:800; color:var(--pink); text-align:center; text-shadow:0 0 14px #fff; pointer-events:none; }
+
+    #qModal { display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:420px; max-width:calc(100vw - 40px); background:#fff; border-radius:22px; box-shadow:0 20px 70px rgba(0,0,0,.18); padding:22px; z-index:3500; font-family:'Pretendard',system-ui; }
+    #qHeader { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    #qBrand { font-weight:900; color:var(--pink); }
+    #qStep { font-size:12px; color:#888; font-weight:700; }
+    #qText { margin:12px 0 10px; color:#222; font-weight:800; line-height:1.35; }
+    #qInput { width:100%; min-height:94px; border:2px solid #ffd3ec; border-radius:12px; padding:12px; resize:none; outline:none; font-size:14px; line-height:1.4; }
+    #qActions { margin-top:12px; display:flex; justify-content:flex-end; gap:8px; }
+    #qCancel { background:#fff; color:var(--pink); border:2px solid var(--pink); padding:8px 16px; border-radius:999px; cursor:pointer; font-weight:800; }
+    #qSave { background:var(--pink); color:#fff; border:none; padding:9px 18px; border-radius:999px; cursor:pointer; font-weight:900; }
+
+    .qa-card {
+      position:absolute; width:420px; max-width:calc(100vw - 40px);
+      background:#fff; border-radius:22px; box-shadow:0 20px 70px rgba(0,0,0,.18);
+      padding:22px; font-family:'Pretendard',system-ui; cursor:grab; user-select:none;
+    }
+    .qa-card:active { cursor:grabbing; }
+    .qa-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .qa-brand { font-weight:900; color:var(--pink); }
+    .qa-step { font-size:12px; color:#999; font-weight:700; }
+    .qa-q { font-weight:800; color:#222; margin-bottom:10px; }
+    .qa-a { border-radius:12px; padding:12px; font-weight:600; line-height:1.4; color:#fff; }
+  </style>
+</head>
+<body>
+  <button class="go-btn" id="goBtn">Go</button>
+
+  <div class="browser-bg" id="browserBg">
+    <div class="browser-window">
+      <div class="browser-bar">
+        <span class="bar-title">Film Journal - Search</span>
+        <button class="bar-x" id="modalCloseBtn">&#10006;</button>
+      </div>
+
+      <div class="search-wrap">
+        <form class="search-form-browser" id="searchForm">
+          <input class="search-input" id="movieInput" type="text" placeholder="search movie in English correctly" autocomplete="off" />
+          <button class="search-btn" type="submit">search</button>
+        </form>
+      </div>
+
+      <div class="center-palette-wrap" id="resultArea" style="display:none;">
+        <img class="poster-img" id="posterImg" alt="movie-poster" crossorigin="anonymous" />
+        <div class="palette-vertical" id="paletteVertical"></div>
+      </div>
+
+      <div class="browser-footer">
+        <button class="save-btn" id="saveBtn">select!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 에디터 -->
+  <section class="editor-chrome" id="editorChrome">
+    <div class="editor-header">
+      <h1 class="movie-title" id="edTitle">Title</h1>
+      <div class="editor-info">
+        <img id="edPoster" class="editor-poster" alt="poster" />
+        <div id="edPalette" class="editor-palette"></div>
+      </div>
+    </div>
+
+    <button class="editor-save" id="saveBoard">save</button>
+    <div id="colorGuide">배경색을 선택해주세요!</div>
+  </section>
+
+  <!-- 질문 모달 -->
+  <div id="qModal" role="dialog" aria-modal="true">
+    <div id="qHeader">
+      <div id="qBrand">Film Journal</div>
+      <div id="qStep">(1/5)</div>
+    </div>
+    <div id="qText">질문</div>
+    <textarea id="qInput" placeholder="여기에 적어주세요"></textarea>
+    <div id="qActions">
+      <button id="qCancel">cancel</button>
+      <button id="qSave">save card</button>
+    </div>
+  </div>
+
+<script>
+const goBtn = document.getElementById('goBtn');
+const browserBg = document.getElementById('browserBg');
+const modalCloseBtn = document.getElementById('modalCloseBtn');
+const searchForm = document.getElementById('searchForm');
+const movieInput = document.getElementById('movieInput');
+const resultArea = document.getElementById('resultArea');
+const posterImg = document.getElementById('posterImg');
+const paletteVertical = document.getElementById('paletteVertical');
+const saveBtn = document.getElementById('saveBtn');
+
+goBtn.onclick = () => { goBtn.style.display='none'; browserBg.style.display='flex'; };
+modalCloseBtn.onclick = () => {
+  browserBg.style.display='none'; goBtn.style.display='block';
+  resultArea.style.display='none'; posterImg.src=''; movieInput.value='';
+  paletteVertical.innerHTML=''; saveBtn.style.display='none';
+};
+
+let lastMovieData = null;
+
+searchForm.onsubmit = async (e) => {
+  e.preventDefault();
+  const title = movieInput.value.trim(); if(!title) return;
+  try {
+    const data = await fetch(`https://www.omdbapi.com/?t=${encodeURIComponent(title)}&apikey=b89bc010`).then(r=>r.json());
+    if (data && data.Poster && data.Poster !== 'N/A') {
+      lastMovieData = data;
+      posterImg.src = data.Poster;
+      resultArea.style.display = 'flex';
+      saveBtn.style.display = 'block';
+      saveBtn.dataset.poster = data.Poster;
+      saveBtn.dataset.title = data.Title || title;
+      posterImg.onload = () => {
+        paletteVertical.innerHTML = '';
+        const thief = new ColorThief();
+        let cols = [];
+        try {
+          cols = thief.getPalette(posterImg, 8)
+            .filter(([r,g,b]) => !(r>245&&g>245&&b>245))
+            .slice(0,4);
+        } catch(e){
+          cols = [[239,117,192],[106,124,255],[17,17,17],[218,182,80]];
+        }
+        cols.forEach(([r,g,b]) => {
+          const c = document.createElement('div');
+          c.className = 'color-circle';
+          c.style.background = `rgb(${r},${g},${b})`;
+          paletteVertical.appendChild(c);
+        });
+      };
+    } else {
+      alert('영화 포스터를 찾을 수 없습니다.');
+    }
+  } catch(err) {
+    alert('검색 중 문제가 발생했습니다.');
+  }
+};
+
+saveBtn.addEventListener('click', () => {
+  localStorage.setItem('savedPoster', saveBtn.dataset.poster || '');
+  localStorage.setItem('savedTitle',  saveBtn.dataset.title  || movieInput.value.trim());
+  localStorage.setItem('savedGenre',  (lastMovieData && lastMovieData.Genre) ? lastMovieData.Genre : '');
+  browserBg.style.display='none';
+  document.getElementById('editorChrome').style.display='block';
+  initEditor();
+});
+const editor = document.getElementById('editorChrome');
+const edTitle = document.getElementById('edTitle');
+const edPoster = document.getElementById('edPoster');
+const edPalette = document.getElementById('edPalette');
+const colorGuide = document.getElementById('colorGuide');
+
+const qModal = document.getElementById('qModal');
+const qText  = document.getElementById('qText');
+const qInput = document.getElementById('qInput');
+const qStep  = document.getElementById('qStep');
+const qSave  = document.getElementById('qSave');
+const qCancel= document.getElementById('qCancel');
+
+const saveBoardBtn = document.getElementById('saveBoard');
+
+let currentColor = null;
+let questionIndex = 0;
+const MAX_Q = 5;
+let activeQuestions = [];
+let cardCount = 0;
+let edColors = [];
+
+const QUESTION_BANK = {
+  drama: [
+    "감정이 가장 크게 흔들린 순간은?",
+    "주요 갈등을 한 문장으로 요약하면?",
+    "주인공의 선택 중 너와 닮았던 지점은?",
+    "영화의 분위기를 색으로 표현하면?"
+  ],
+  comedy: [
+    "웃음이 터진 장면은 어디였나요?",
+    "유쾌함 뒤에 숨은 메시지는?",
+    "밈으로 쓰고 싶은 대사는?",
+    "이 영화의 톤을 세 단어로?"
+  ],
+  horror: [
+    "심장이 쿵 내려앉은 장면은?",
+    "공포를 만든 장치는 무엇이었나요?",
+    "너라면 같은 상황에서 어떻게?",
+    "엔딩이 던진 의문은?"
+  ],
+  action: [
+    "리듬이 가장 좋았던 구간은?",
+    "액션을 빛낸 촬영/편집 포인트?",
+    "가장 짜릿했던 인물의 순간은?",
+    "스틸컷으로 남길 장면은?"
+  ],
+  romance: [
+    "두 사람의 관계를 한 단어로?",
+    "가장 설렜던/아찔했던 장면은?",
+    "너의 경험과 겹친 포인트는?",
+    "이 결말에 동의하나요?"
+  ],
+  scifi: [
+    "세계관에서 흥미로웠던 규칙은?",
+    "기술이 던진 질문은?",
+    "하나 바꾼다면 무엇을 왜?",
+    "엔딩이 열어둔 가능성?"
+  ],
+  thriller: [
+    "숨이 막힌 반전 포인트는?",
+    "신뢰할 수 없는 단서는?",
+    "범인을 좁힌 실마리는?",
+    "긴장감을 만든 연출 장치?"
+  ],
+  animation: [
+    "마음을 흔든 프레임/장면은?",
+    "캐릭터 디자인에서 눈에 띈 요소?",
+    "색과 음악이 만든 감정은?",
+    "핵심 주제는 무엇이었나요?"
+  ],
+  default: [
+    "오래 기억될 장면은?",
+    "인상 깊은 대사 한 줄은?",
+    "지금 떠오르는 감정은?",
+    "다른 사람에게 어떻게 소개할건가요?"
+  ]
+};
+
+function buildQuestionsFor(genreStr){
+  const g = (genreStr || '').toLowerCase();
+  if (g.includes('drama')) return QUESTION_BANK.drama;
+  if (g.includes('comedy')) return QUESTION_BANK.comedy;
+  if (g.includes('horror')) return QUESTION_BANK.horror;
+  if (g.includes('action')) return QUESTION_BANK.action;
+  if (g.includes('romance')) return QUESTION_BANK.romance;
+  if (g.includes('sci') || g.includes('science')) return QUESTION_BANK.scifi;
+  if (g.includes('thriller')) return QUESTION_BANK.thriller;
+  if (g.includes('animation') || g.includes('anime')) return QUESTION_BANK.animation;
+  return QUESTION_BANK.default;
+}
+
+function initEditor(){
+  edTitle.textContent = localStorage.getItem('savedTitle') || 'Title';
+  edPoster.crossOrigin = 'anonymous';
+  edPoster.src = localStorage.getItem('savedPoster') || '';
+
+  activeQuestions = buildQuestionsFor(localStorage.getItem('savedGenre')); 
+  colorGuide.style.display = 'flex';
+  edColors = []; 
+
+  edPoster.onload = () => {
+    const thief = new ColorThief();
+    let cols = [];
+    try {
+      cols = thief.getPalette(edPoster, 8)
+        .filter(([r,g,b]) => !(r>245&&g>245&&b>245)).slice(0,4);
+    } catch(e){ cols = [[239,117,192],[106,124,255],[17,17,17],[218,182,80]]; }
+
+    edPalette.innerHTML='';
+    edColors = cols.map(([r,g,b]) => `rgb(${r},${g},${b})`); 
+
+    edColors.forEach(css=>{
+      const sw = document.createElement('div');
+      sw.className = 'editor-swatch';
+      sw.style.background = css;
+      sw.title = css;
+      sw.onclick = ()=> selectColor(css);
+      edPalette.appendChild(sw);
+    });
+  };
+}
+
+function selectColor(color){
+  currentColor = color;
+  editor.style.setProperty('--tint', color);
+  colorGuide.style.display='none';
+  questionIndex = 0;
+  openQuestion();
+}
+
+function openQuestion(){
+  if (questionIndex >= MAX_Q) { closeModal(); return; }
+  if (questionIndex < 4) {
+    qText.textContent = activeQuestions[questionIndex] || "질문";
+  } else {
+    qText.textContent = "영화를 보고 느꼈던 점을 자유롭게 적어주세요.";
+  }
+
+  qStep.textContent = `(${questionIndex+1}/${MAX_Q})`;
+  qInput.value = '';
+  qModal.style.display='block';
+}
+
+function closeModal(){ qModal.style.display='none'; }
+
+qCancel.onclick = () => closeModal();
+
+qSave.onclick = () => {
+  const text = qInput.value.trim();
+  if(!text) return;
+
+  const labelQ = (questionIndex < 4)
+    ? (activeQuestions[questionIndex] || "질문")
+    : "자유 감상평";
+
+  spawnQACard({
+    q: labelQ,
+    a: text,
+    stepLabel: `(${questionIndex+1}/${MAX_Q})`
+  });
+
+  questionIndex++;
+  if (questionIndex < MAX_Q) openQuestion();
+  else closeModal();
+};
+
+function randomFrom(arr, fallback='#ef75c0'){
+  if (!arr || !arr.length) return fallback;
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+
+function spawnQACard({q,a,stepLabel}){
+  const paint = randomFrom(edColors, '#ef75c0');
+
+  const card = document.createElement('div');
+  card.className = 'qa-card';
+  card.style.boxShadow = `0 20px 70px ${toShadow(paint)}`;
+  card.dataset.q = q;
+  card.dataset.a = a;
+  card.dataset.step = stepLabel;
+  card.dataset.color = paint;
+
+  card.innerHTML = `
+    <div class="qa-head">
+      <div class="qa-brand">Film Journal</div>
+      <div class="qa-step">${stepLabel}</div>
+    </div>
+    <div class="qa-q">${escapeHtml(q)}</div>
+    <div class="qa-a" style="background:${paint}">${escapeHtml(a)}</div>
+  `;
+  editor.appendChild(card);
+
+  const er = editor.getBoundingClientRect();
+  const cr = card.getBoundingClientRect();
+  const safeTop = 220;
+  const padding = 24;
+
+  const minX = padding + 160;
+  const maxX = Math.max(minX, er.width - cr.width - padding);
+  const minY = safeTop;
+  const maxY = Math.max(minY, er.height - cr.height - padding);
+
+  const x = Math.floor(Math.random() * (maxX - minX + 1)) + minX;
+  const y = Math.floor(Math.random() * (maxY - minY + 1)) + minY;
+
+  card.style.left = `${x}px`;
+  card.style.top  = `${y}px`;
+
+  let drag=false, sx=0, sy=0, ox=0, oy=0;
+  card.addEventListener('mousedown', (e)=>{
+    drag=true; card.style.cursor='grabbing';
+    sx=e.clientX; sy=e.clientY;
+    const r = card.getBoundingClientRect();
+    const erc = editor.getBoundingClientRect();
+    ox = r.left - erc.left; oy = r.top - erc.top;
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', (e)=>{
+    if(!drag) return;
+    const dx=e.clientX - sx, dy=e.clientY - sy;
+    card.style.left = (ox + dx) + 'px';
+    card.style.top  = (oy + dy) + 'px';
+  });
+  window.addEventListener('mouseup', ()=>{ drag=false; card.style.cursor='grab'; });
+
+  card.addEventListener('dblclick', ()=>{
+    qText.textContent = card.dataset.q;
+    qStep.textContent = card.dataset.step;
+    qInput.value = card.dataset.a;
+    qModal.style.display='block';
+
+    const prevHandler = qSave.onclick;
+    qSave.onclick = () => {
+      const newText = qInput.value.trim();
+      if(!newText){ qModal.style.display='none'; qSave.onclick = prevHandler; return; }
+      card.dataset.a = newText;
+      card.querySelector('.qa-a').textContent = newText;
+      qModal.style.display='none';
+      qSave.onclick = prevHandler;
+    };
+  });
+}
+
+function toShadow(c){
+  if(/^rgb\(/i.test(c)){
+    const m = c.match(/\d+/g);
+    if(m) return `rgba(${m[0]},${m[1]},${m[2]},.25)`;
+  }
+  if(/^#([0-9a-f]{6}|[0-9a-f]{3})$/i.test(c)){
+    let r,g,b;
+    if(c.length===7){ r=parseInt(c.slice(1,3),16); g=parseInt(c.slice(3,5),16); b=parseInt(c.slice(5,7),16); }
+    else { r=parseInt(c[1]+c[1],16); g=parseInt(c[2]+c[2],16); b=parseInt(c[3]+c[3],16); }
+    return `rgba(${r},${g},${b},.25)`;
+  }
+  return 'rgba(0,0,0,.18)';
+}
+
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+saveBoardBtn.addEventListener('click', async ()=>{
+  const shot = await html2canvas(editor, {backgroundColor:null, useCORS:true, scale:2});
+  const a=document.createElement('a'); a.download='film-journal-board.png'; a.href=shot.toDataURL('image/png'); a.click();
+});
+</script>
+</body>
+</html>
